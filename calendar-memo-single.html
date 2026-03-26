@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>日历备忘录</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f4f7fb;
+        --card: #ffffff;
+        --line: #e5e7eb;
+        --text: #1f2937;
+        --muted: #6b7280;
+        --primary: #2563eb;
+        --primary-soft: #dbeafe;
+        --danger: #dc2626;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+        color: var(--text);
+        background: radial-gradient(circle at top, #eef4ff, var(--bg));
+        display: grid;
+        place-items: center;
+        padding: 20px;
+      }
+
+      .app {
+        width: min(980px, 100%);
+        display: grid;
+        grid-template-columns: 1.3fr 1fr;
+        gap: 18px;
+      }
+
+      .calendar-card,
+      .memo-panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+      }
+
+      .calendar-card {
+        padding: 16px;
+      }
+
+      .calendar-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .calendar-header h1 {
+        margin: 0;
+        font-size: 1.25rem;
+        min-width: 160px;
+        text-align: center;
+      }
+
+      .nav-btn {
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #fff;
+        color: var(--text);
+        font-size: 1.2rem;
+        cursor: pointer;
+      }
+
+      .nav-btn:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+
+      .today-btn {
+        height: 36px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #fff;
+        color: var(--text);
+        padding: 0 12px;
+        cursor: pointer;
+      }
+
+      .today-btn:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+
+      .weekday-row {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        margin-bottom: 8px;
+        color: var(--muted);
+        font-size: 0.9rem;
+        text-align: center;
+      }
+
+      .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .day-cell {
+        min-height: 88px;
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        background: #fff;
+      }
+
+      .day-cell:hover {
+        border-color: var(--primary);
+      }
+
+      .day-cell.other-month {
+        opacity: 0.4;
+      }
+
+      .day-cell.today {
+        border-color: var(--primary);
+      }
+
+      .day-cell.selected {
+        background: var(--primary-soft);
+        border-color: var(--primary);
+      }
+
+      .day-number {
+        font-size: 0.95rem;
+        font-weight: 600;
+      }
+
+      .day-preview {
+        font-size: 0.75rem;
+        color: var(--muted);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .memo-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--primary);
+      }
+
+      .memo-panel {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .memo-panel h2 {
+        margin: 0 0 12px 0;
+        font-size: 1.05rem;
+      }
+
+      .quick-input-wrap {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      #memoInput {
+        flex: 1;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px;
+        font-size: 0.95rem;
+      }
+
+      #memoInput:focus {
+        outline: none;
+        border-color: var(--primary);
+      }
+
+      #addMemoBtn {
+        border: none;
+        background: var(--primary);
+        color: #fff;
+        border-radius: 10px;
+        padding: 0 16px;
+        cursor: pointer;
+      }
+
+      #addMemoBtn:hover {
+        opacity: 0.9;
+      }
+
+      .memo-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .memo-item {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .memo-text {
+        font-size: 0.92rem;
+        line-height: 1.4;
+      }
+
+      .delete-memo-btn {
+        border: 1px solid #fecaca;
+        background: #fff5f5;
+        color: var(--danger);
+        border-radius: 8px;
+        padding: 4px 8px;
+        cursor: pointer;
+        min-width: 48px;
+      }
+
+      .empty-tip {
+        color: var(--muted);
+        font-size: 0.9rem;
+        border: 1px dashed var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        text-align: center;
+      }
+
+      @media (max-width: 900px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <section class="calendar-card">
+        <header class="calendar-header">
+          <button id="prevMonthBtn" class="nav-btn" aria-label="上个月">‹</button>
+          <h1 id="monthTitle">2026年3月</h1>
+          <button id="todayBtn" class="today-btn" type="button">回到今天</button>
+          <button id="nextMonthBtn" class="nav-btn" aria-label="下个月">›</button>
+        </header>
+
+        <div class="weekday-row" id="weekdayRow">
+          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+        </div>
+
+        <div id="calendarGrid" class="calendar-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="memo-panel">
+        <h2 id="selectedDateLabel">请选择一个日期</h2>
+        <div class="quick-input-wrap">
+          <input
+            id="memoInput"
+            type="text"
+            placeholder="输入备忘内容，按 Enter 快速添加"
+            maxlength="120"
+          />
+          <button id="addMemoBtn">添加</button>
+        </div>
+        <ul id="memoList" class="memo-list"></ul>
+      </section>
+    </main>
+
+    <script>
+      const STORAGE_KEY = "calendar-memos-v1";
+
+      const monthTitle = document.getElementById("monthTitle");
+      const calendarGrid = document.getElementById("calendarGrid");
+      const selectedDateLabel = document.getElementById("selectedDateLabel");
+      const memoInput = document.getElementById("memoInput");
+      const addMemoBtn = document.getElementById("addMemoBtn");
+      const memoList = document.getElementById("memoList");
+      const prevMonthBtn = document.getElementById("prevMonthBtn");
+      const nextMonthBtn = document.getElementById("nextMonthBtn");
+      const todayBtn = document.getElementById("todayBtn");
+
+      let viewDate = new Date();
+      let selectedDate = toKey(new Date());
+      let memoMap = loadMemos();
+
+      renderCalendar();
+      renderMemoPanel();
+
+      prevMonthBtn.addEventListener("click", () => {
+        viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1);
+        renderCalendar();
+      });
+
+      nextMonthBtn.addEventListener("click", () => {
+        viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
+        renderCalendar();
+      });
+
+      todayBtn.addEventListener("click", () => {
+        const today = new Date();
+        viewDate = new Date(today.getFullYear(), today.getMonth(), 1);
+        selectedDate = toKey(today);
+        renderCalendar();
+        renderMemoPanel();
+      });
+
+      addMemoBtn.addEventListener("click", addMemoFromInput);
+      memoInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          addMemoFromInput();
+        }
+      });
+
+      memoList.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLButtonElement)) return;
+        if (!target.dataset.memoIndex) return;
+
+        const index = Number(target.dataset.memoIndex);
+        const list = memoMap[selectedDate] || [];
+        if (Number.isNaN(index) || index < 0 || index >= list.length) return;
+
+        list.splice(index, 1);
+        if (list.length === 0) {
+          delete memoMap[selectedDate];
+        } else {
+          memoMap[selectedDate] = list;
+        }
+
+        saveMemos();
+        renderCalendar();
+        renderMemoPanel();
+      });
+
+      function addMemoFromInput() {
+        const text = memoInput.value.trim();
+        if (!text) return;
+
+        if (!memoMap[selectedDate]) {
+          memoMap[selectedDate] = [];
+        }
+        memoMap[selectedDate].push(text);
+        memoInput.value = "";
+        memoInput.focus();
+
+        saveMemos();
+        renderCalendar();
+        renderMemoPanel();
+      }
+
+      function renderCalendar() {
+        const year = viewDate.getFullYear();
+        const month = viewDate.getMonth();
+
+        monthTitle.textContent = `${year}年${month + 1}月`;
+        calendarGrid.innerHTML = "";
+
+        const firstDay = new Date(year, month, 1);
+        const firstWeekDay = normalizeWeekday(firstDay.getDay());
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+        const todayKey = toKey(new Date());
+
+        // 6 rows * 7 columns to keep stable height.
+        for (let i = 0; i < 42; i++) {
+          let cellYear = year;
+          let cellMonth = month;
+          let dayNumber;
+          let isOtherMonth = false;
+
+          if (i < firstWeekDay) {
+            dayNumber = daysInPrevMonth - firstWeekDay + i + 1;
+            cellMonth = month - 1;
+            isOtherMonth = true;
+          } else if (i >= firstWeekDay + daysInMonth) {
+            dayNumber = i - (firstWeekDay + daysInMonth) + 1;
+            cellMonth = month + 1;
+            isOtherMonth = true;
+          } else {
+            dayNumber = i - firstWeekDay + 1;
+          }
+
+          const cellDate = new Date(cellYear, cellMonth, dayNumber);
+          const cellKey = toKey(cellDate);
+          const memos = memoMap[cellKey] || [];
+
+          const cell = document.createElement("button");
+          cell.type = "button";
+          cell.className = "day-cell";
+          if (isOtherMonth) {
+            cell.classList.add("other-month");
+          }
+          if (cellKey === todayKey) {
+            cell.classList.add("today");
+          }
+          if (cellKey === selectedDate) {
+            cell.classList.add("selected");
+          }
+
+          cell.innerHTML = `
+      <div class="day-number">${dayNumber}</div>
+      ${memos.length > 0 ? `<div class="memo-dot" aria-hidden="true"></div>` : ""}
+      ${memos.length > 0 ? `<div class="day-preview">${escapeHtml(memos[0])}</div>` : ""}
+    `;
+
+          cell.addEventListener("click", () => {
+            selectedDate = cellKey;
+            if (cellDate.getMonth() !== viewDate.getMonth() || cellDate.getFullYear() !== viewDate.getFullYear()) {
+              viewDate = new Date(cellDate.getFullYear(), cellDate.getMonth(), 1);
+            }
+            renderCalendar();
+            renderMemoPanel();
+            memoInput.focus();
+          });
+
+          calendarGrid.appendChild(cell);
+        }
+      }
+
+      function renderMemoPanel() {
+        selectedDateLabel.textContent = formatDisplayDate(selectedDate);
+        const list = memoMap[selectedDate] || [];
+
+        if (list.length === 0) {
+          memoList.innerHTML = `<li class="empty-tip">当前日期还没有备忘，输入后按 Enter 即可添加。</li>`;
+          return;
+        }
+
+        memoList.innerHTML = list
+          .map(
+            (memo, index) => `
+      <li class="memo-item">
+        <span class="memo-text">${escapeHtml(memo)}</span>
+        <button class="delete-memo-btn" data-memo-index="${index}" aria-label="删除该备忘">删除</button>
+      </li>
+    `
+          )
+          .join("");
+      }
+
+      function normalizeWeekday(jsDay) {
+        // JS: Sunday=0, Monday=1 ...; we want Monday=0.
+        return (jsDay + 6) % 7;
+      }
+
+      function toKey(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function formatDisplayDate(dateKey) {
+        const [y, m, d] = dateKey.split("-");
+        return `${y}年${Number(m)}月${Number(d)}日`;
+      }
+
+      function loadMemos() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return typeof parsed === "object" && parsed ? parsed : {};
+        } catch (error) {
+          console.error("读取本地备忘失败:", error);
+          return {};
+        }
+      }
+
+      function saveMemos() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(memoMap));
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;");
+      }
+    </script>
+  </body>
+</html>
